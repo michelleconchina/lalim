@@ -13,35 +13,32 @@ class ModeSelectScreen extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        child: ListView(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 24),
-              Text(
-                "Who's playing?",
-                style: theme.textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w500),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Pass the phone around. No sign-up needed.',
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
-              const SizedBox(height: 28),
-              for (final mode in PlayMode.values)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _ModeTile(
-                    mode: mode,
-                    selected: state.mode == mode,
-                    onTap: () => _select(context, state, mode),
-                  ),
+          children: [
+            const SizedBox(height: 24),
+            Text(
+              "Who's playing?",
+              style: theme.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Pass the phone around. No sign-up needed.',
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 28),
+            for (final mode in PlayMode.values)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _ModeTile(
+                  mode: mode,
+                  selected: state.mode == mode,
+                  onTap: () => _select(context, state, mode),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -78,36 +75,46 @@ class _ModeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final fg = mode.locked ? scheme.onSurfaceVariant : scheme.onSurface;
-    return Material(
-      color: selected ? scheme.surfaceContainerHighest : scheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: scheme.outlineVariant, width: 0.5),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          child: Row(
-            children: [
-              Icon(mode.icon, color: fg),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  mode.label,
-                  style: TextStyle(
-                    color: fg,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
+    // Selected and locked are otherwise shown only by colour and an icon.
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: mode.label,
+      hint: mode.locked ? 'Coming soon' : null,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? scheme.surfaceContainerHighest : scheme.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: scheme.outlineVariant, width: 0.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            child: Row(
+              children: [
+                Icon(mode.icon, color: fg),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    mode.label,
+                    style: TextStyle(
+                      color: fg,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
-              ),
-              Icon(
-                mode.locked ? Icons.lock_outline : Icons.chevron_right,
-                color: scheme.onSurfaceVariant,
-              ),
-            ],
+                Icon(
+                  mode.locked ? Icons.lock_outline : Icons.chevron_right,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
+            ),
           ),
         ),
       ),

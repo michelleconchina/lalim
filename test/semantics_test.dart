@@ -1,0 +1,90 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:lalim/models.dart';
+import 'package:lalim/screens/level_select_screen.dart';
+import 'package:lalim/screens/mode_select_screen.dart';
+import 'package:lalim/screens/play_screen.dart';
+import 'package:lalim/widgets/card_face.dart';
+
+import 'helpers/pump_app.dart';
+
+void main() {
+  testWidgets('next button advances without swiping', (tester) async {
+    final handle = tester.ensureSemantics();
+    final state = await loadState(tester);
+    await pumpApp(tester, PlayScreen(level: levels.first), state: state);
+
+    expect(find.bySemanticsLabel('Level 1 card'), findsOneWidget);
+    expect(find.text('Next'), findsNothing);
+
+    await tester.tap(find.byType(CardFace));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 / 12'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('play screen meets tap target and label guidelines',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    final state = await loadState(tester);
+    await pumpApp(tester, PlayScreen(level: levels.first), state: state);
+
+    // Front of the card.
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+
+    // Back of the card, with Save and Next showing.
+    await tester.tap(find.byType(CardFace));
+    await tester.pumpAndSettle();
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    handle.dispose();
+  });
+
+  testWidgets('locked level is announced as locked', (tester) async {
+    final handle = tester.ensureSemantics();
+    final state = await loadState(tester);
+    await pumpApp(tester, const LevelSelectScreen(), state: state);
+
+    expect(find.bySemanticsLabel(RegExp(r'^Level 2, .*, locked$')),
+        findsOneWidget);
+    expect(
+        find.bySemanticsLabel(RegExp(r'^Level 1, .*cards$')), findsOneWidget);
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    handle.dispose();
+  });
+
+  testWidgets('completed level is announced as completed', (tester) async {
+    final handle = tester.ensureSemantics();
+    final state = await loadState(tester, prefs: {
+      'completed_levels': ['1'],
+    });
+    await pumpApp(tester, const LevelSelectScreen(), state: state);
+
+    expect(find.bySemanticsLabel(RegExp(r'^Level 1, .*, completed$')),
+        findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('selected mode is marked selected', (tester) async {
+    final handle = tester.ensureSemantics();
+    final state = await loadState(tester);
+    await pumpApp(tester, const ModeSelectScreen(), state: state);
+
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(PlayMode.couples.label)),
+      isSemantics(isButton: true, isSelected: true),
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(PlayMode.work.label)),
+      isSemantics(isSelected: false, hint: 'Coming soon'),
+    );
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    handle.dispose();
+  });
+}
