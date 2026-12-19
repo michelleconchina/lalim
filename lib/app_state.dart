@@ -1,0 +1,90 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'models.dart';
+
+class AppState extends ChangeNotifier {
+  static const _modeKey = 'mode';
+  static const _completedKey = 'completed_levels';
+  static const _savedKey = 'saved_cards';
+
+  late final SharedPreferences _prefs;
+  late final Deck deck;
+
+  PlayMode _mode = PlayMode.couples;
+  final Set<int> _completed = {};
+  final List<String> _saved = [];
+
+  PlayMode get mode => _mode;
+  List<GameCard> get savedCards =>
+      _saved.map(deck.byId).whereType<GameCard>().toList();
+
+  Future<void> load() async {
+    _prefs = await SharedPreferences.getInstance();
+    final raw = await rootBundle.loadString('assets/decks/core.json');
+    deck = Deck.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+    final modeName = _prefs.getString(_modeKey);
+    if (modeName != null) {
+      _mode = PlayMode.values.asNameMap()[modeName] ?? PlayMode.couples;
+    }
+    _completed.addAll(
+      (_prefs.getStringList(_completedKey) ?? const []).map(int.parse),
+    );
+    _saved.addAll(_prefs.getStringList(_savedKey) ?? const []);
+  }
+
+  void setMode(PlayMode mode) {
+    _mode = mode;
+    _prefs.setString(_modeKey, mode.name);
+    notifyListeners();
+  }
+
+  bool isUnlocked(int level) => level == 1 || _completed.contains(level - 1);
+  bool isCompleted(int level) => _completed.contains(level);
+
+  void completeLevel(int level) {
+    if (_completed.add(level)) {
+      _prefs.setStringList(
+        _completedKey,
+        _completed.map((l) => '$l').toList(),
+      );
+      notifyListeners();
+    }
+  }
+
+  bool isSaved(String id) => _saved.contains(id);
+
+  /// Returns true if the card is now saved.
+  bool toggleSaved(String id) {
+    final nowSaved = !_saved.remove(id);
+    if (nowSaved) {
+      _saved.insert(0, id);
+    }
+    _prefs.setStringList(_savedKey, _saved);
+    notifyListeners();
+    return nowSaved;
+  }
+
+  void resetProgress() {
+    _completed.clear();
+    _prefs.remove(_completedKey);
+    notifyListeners();
+  }
+}
+
+class AppScope extends InheritedNotifier<AppState> {
+  const AppScope({super.key, required AppState state, required super.child})
+      : super(notifier: state);
+
+  /// Use in build methods; rebuilds when state changes.
+  static AppState of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
+
+  /// Use in initState and callbacks; no rebuild dependency.
+  static AppState read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
+}
