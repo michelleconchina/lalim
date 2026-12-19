@@ -1,0 +1,48 @@
+# Lalim: project summary
+
+**What it is:** an offline conversation card game in Flutter. Players work through three levels, Ice breakers, then Confessions, then Getting deep, and pass one phone around. All questions are original, with some Taglish ones. "Lalim" is Tagalog for "depth." The name is a placeholder until a store name check is done.
+
+## Status
+
+| Item | State |
+|---|---|
+| MVP code | Written, not yet compiled or run |
+| Repo | Pushed to `main` |
+| Platform folders | Missing. Run `flutter create .` locally |
+| tara setup (`docs/tara-knowledge/`) | Proposed, not written yet |
+| Review fixes | 6 open (see below) |
+
+## What's built
+
+- **Screens:** splash, choose who's playing (Couples, Barkada, Family, plus a locked Work pack), pick a level, play, level done, saved cards
+- **Cards:** tap to flip with a 3D animation and haptics, swipe for the next card
+- **Rounds:** 12 shuffled cards per round, filtered by mode
+- **Wildcards:** random action cards between questions
+- **Unlocking:** each level unlocks after the one before it
+- **Storage:** progress, mode and saved cards are kept with `shared_preferences`. No accounts and no backend.
+- **Content:** 60 cards and 8 wildcards, all in `assets/decks/core.json`
+- **Tests:** checks on the deck (unique IDs, at least 12 cards per level in every mode)
+
+## Run
+
+```bash
+flutter create . --platforms=ios,android --org com.yourname
+flutter pub get && flutter test && flutter run
+```
+
+## Open review findings (/tara:review)
+
+- **P2:** move the round and wildcard logic out of `PlayScreen` into a `GameSession` class, and add unit tests for it
+- **P2:** long questions overflow the card at large text sizes. Make the text scale down to fit or scroll.
+- **P2:** screen-reader users can't use the card. Add `Semantics` and a visible "Next" button.
+- **P2:** "Reset progress" has no confirmation dialog
+- **P3:** the saved count can go negative when a card saved in an earlier round is unsaved. Track saved IDs per round in a set.
+- **P3:** in dark mode, the Level 3 card is hard to see against the background. Add a thin border.
+
+## Plan
+
+1. **Get it running (this week):** compile, fix errors, run `/tara:init`, apply the review fixes, and test on real phones
+2. **Questions (1–2 weeks):** about 45 cards per level, play-test with friends, add a Tagalog/Taglish deck
+3. **Polish (1 week):** icon, native splash, name check, sound, a stronger swipe animation, an "End game" button
+4. **Launch (1–2 weeks):** TestFlight and Play closed testing, store listing, privacy policy, age rating (Level 3 is mature)
+5. **Making money (after launch):** paid packs through RevenueCat at ₱99–149 each, marketing through TikTok, multiplayer with Supabase later
