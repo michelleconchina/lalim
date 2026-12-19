@@ -7,16 +7,17 @@
 - State management: ChangeNotifier (`AppState` in `lib/app_state.dart`); `setState` for local screen state (`lib/screens/play_screen.dart`)
 - UI framework: Widgets (Material)
 - Architecture: flat: `lib/screens/`, `lib/widgets/`, plus `lib/app_state.dart`, `lib/models.dart`, `lib/theme.dart`
-- Flavors / schemes / environments: none (entrypoint `lib/main.dart`; iOS scheme `Runner`, simulator `iPhone 17 Pro`)
+- Flavors / schemes / environments: `uat` (ID `com.michelleconchina.lalim.uat`, name "Lalim UAT") and `prod` (ID `com.michelleconchina.lalim`, name "Lalim"); default flavor `uat` (`pubspec.yaml`). Android `productFlavors` in `android/app/build.gradle.kts`; iOS schemes `uat`/`prod` with `<Debug|Release|Profile>-<flavor>` configs and `ios/Flutter/*-<flavor>.xcconfig`. Entrypoint `lib/main.dart`; simulator `iPhone 17 Pro`
 - Firebase / backend services: none detected
 
 # Commands
-- run: `flutter run`
+- run: `flutter run --flavor uat` (or `--flavor prod`; add `--release` for a build that runs without the Mac)
 - test: `flutter test`
 - analyze/lint: `flutter analyze`
 - format: `dart format .`
-- build-android: `flutter build apk --debug`
-- build-ios: `flutter build ios --no-codesign`
+- build-android: `flutter build apk --debug --flavor uat`
+- build-ios: `flutter build ios --no-codesign --flavor uat`
+- app icons: `python3 tool/make_icon.py assets/icon` then `dart run flutter_launcher_icons` (configs `flutter_launcher_icons-<flavor>.yaml`)
 
 # Conventions
 - Lint rules come from `analysis_options.yaml`, which includes `flutter_lints` (`analysis_options.yaml`)
