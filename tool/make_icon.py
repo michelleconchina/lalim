@@ -2,7 +2,8 @@
 
 Usage: python3 make_icon.py <out_dir>
 Writes icon.png, icon_uat.png (opaque, full bleed) and
-foreground.png, foreground_uat.png (transparent, Android adaptive safe zone).
+foreground.png, foreground_uat.png (transparent, Android adaptive safe zone),
+splash.png and splash_android12.png (launch screen).
 """
 import sys
 from pathlib import Path
@@ -80,4 +81,35 @@ draw(1.0, True, True).save(out / "icon_uat.png")
 # Adaptive foreground: keep everything inside the central ~60% safe zone.
 draw(0.62, False, False).save(out / "foreground.png")
 draw(0.62, True, False).save(out / "foreground_uat.png")
+
+
+def splash():
+    """Cards plus a 'lalim' wordmark, transparent, sized for 4x density."""
+    cards = draw(1.0, False, False).crop(
+        draw(1.0, False, False).getbbox())
+    cards = cards.resize((480, int(480 * cards.height / cards.width)),
+                         Image.LANCZOS)
+    font = ImageFont.truetype(SERIF, 150)
+    gap, text_h = 70, 150
+    img = Image.new("RGBA", (640, cards.height + gap + text_h + 40),
+                    (0, 0, 0, 0))
+    img.alpha_composite(cards, ((640 - cards.width) // 2, 0))
+    ImageDraw.Draw(img).text((320, cards.height + gap + text_h // 2), "lalim",
+                             font=font, fill=(250, 250, 248), anchor="mm")
+    return img
+
+
+def splash_android12():
+    """Android 12+: 1152px canvas, art inside the central 768px circle."""
+    img = Image.new("RGBA", (1152, 1152), (0, 0, 0, 0))
+    cards = draw(1.0, False, False)
+    cards = cards.crop(cards.getbbox())
+    cards.thumbnail((520, 520), Image.LANCZOS)
+    img.alpha_composite(
+        cards, ((1152 - cards.width) // 2, (1152 - cards.height) // 2))
+    return img
+
+
+splash().save(out / "splash.png")
+splash_android12().save(out / "splash_android12.png")
 print("ok")

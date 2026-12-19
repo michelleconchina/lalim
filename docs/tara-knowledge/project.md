@@ -17,7 +17,7 @@
 - format: `dart format .`
 - build-android: `flutter build apk --debug --flavor uat`
 - build-ios: `flutter build ios --no-codesign --flavor uat`
-- app icons: `python3 tool/make_icon.py assets/icon` then `dart run flutter_launcher_icons` (configs `flutter_launcher_icons-<flavor>.yaml`)
+- app icons and launch screen: `python3 tool/make_icon.py assets/icon`, then `dart run flutter_launcher_icons` (configs `flutter_launcher_icons-<flavor>.yaml`) and `dart run flutter_native_splash:create` (config `flutter_native_splash.yaml`; check it keeps `screenOrientation="portrait"` in AndroidManifest.xml)
 
 # Conventions
 - Lint rules come from `analysis_options.yaml`, which includes `flutter_lints` (`analysis_options.yaml`)
