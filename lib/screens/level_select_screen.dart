@@ -56,14 +56,29 @@ class LevelSelectScreen extends StatelessWidget {
     );
   }
 
-  void _open(BuildContext context, AppState state, Level level) {
+  Future<void> _open(BuildContext context, AppState state, Level level) async {
+    // Locks are the suggested path, not a wall: ask, then let them jump in.
     if (!state.isUnlocked(level.number)) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text('Finish Level ${level.number - 1} first.')),
-        );
-      return;
+      final skip = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('Skip ahead to ${level.label}?'),
+          content: const Text(
+            'The earlier levels warm things up, but you can jump straight in.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Not yet'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Skip ahead'),
+            ),
+          ],
+        ),
+      );
+      if (skip != true || !context.mounted) return;
     }
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => PlayScreen(level: level)),

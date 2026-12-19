@@ -3,19 +3,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:lalim/app_state.dart';
 import 'package:lalim/main.dart';
+import 'package:lalim/screens/level_select_screen.dart';
 import 'package:lalim/screens/mode_select_screen.dart';
 
+Future<void> _boot(WidgetTester tester, Map<String, Object> prefs) async {
+  SharedPreferences.setMockInitialValues(prefs);
+  final state = AppState();
+  await tester.runAsync(state.load);
+  await tester.pumpWidget(LalimApp(state: state));
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('app boots to splash, then moves to mode select', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final state = AppState();
-    await tester.runAsync(state.load);
+  testWidgets('first launch opens straight to mode select', (tester) async {
+    await _boot(tester, {});
+    expect(find.byType(ModeSelectScreen), findsOneWidget);
+    expect(find.byType(LevelSelectScreen), findsNothing);
+  });
 
-    await tester.pumpWidget(LalimApp(state: state));
-    expect(find.text('Lalim'), findsOneWidget);
+  testWidgets('returning player opens on levels, back goes to modes',
+      (tester) async {
+    await _boot(tester, {'mode': 'barkada'});
+    expect(find.byType(LevelSelectScreen), findsOneWidget);
+    expect(find.text('Barkada'), findsOneWidget);
 
-    // Splash waits 1400 ms, then fades over 400 ms.
-    await tester.pump(const Duration(milliseconds: 1400));
+    await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(ModeSelectScreen), findsOneWidget);
   });

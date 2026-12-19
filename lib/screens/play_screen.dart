@@ -21,11 +21,17 @@ class PlayScreen extends StatefulWidget {
 
 /// What's on the table right now: a question card or a wildcard.
 class _Item {
-  const _Item({required this.id, required this.text, this.card});
+  const _Item({
+    required this.id,
+    required this.text,
+    this.card,
+    this.wildcard,
+  });
 
   final String id;
   final String text;
   final GameCard? card;
+  final Wildcard? wildcard;
 
   bool get isWildcard => card == null;
 }
@@ -46,6 +52,10 @@ class _PlayScreenState extends State<PlayScreen> {
   int _sinceWildcard = 0;
   int _savedThisRound = 0;
   int _draws = 0;
+
+  /// The card before [_current], kept for a one-step undo.
+  _Item? _previous;
+  int _previousSinceWildcard = 0;
 
   @override
   void initState() {
@@ -69,7 +79,7 @@ class _PlayScreenState extends State<PlayScreen> {
     if (wildcardDue) {
       _sinceWildcard = 0;
       final w = _wildcards.removeLast();
-      return _Item(id: w.id, text: w.text);
+      return _Item(id: w.id, text: w.text, wildcard: w);
     }
     _sinceWildcard++;
     _shown++;
@@ -82,15 +92,41 @@ class _PlayScreenState extends State<PlayScreen> {
     setState(() => _flipped = !_flipped);
   }
 
-  void _advance() {
+  /// Deals the next card. The Next button passes [faceUp] so the next
+  /// question shows straight away; a swipe deals it face down.
+  void _advance({bool faceUp = false}) {
     HapticFeedback.selectionClick();
     if (_shown >= _total || _queue.isEmpty) {
       _finish();
       return;
     }
     setState(() {
+      _previous = _current;
+      _previousSinceWildcard = _sinceWildcard;
       _current = _draw();
-      _flipped = false;
+      _flipped = faceUp;
+    });
+  }
+
+  /// Brings back the previous card face up and returns the current one to
+  /// its pile, so it comes up next again.
+  void _undo() {
+    final previous = _previous;
+    final current = _current;
+    if (previous == null || current == null) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (current.card case final card?) {
+        _queue.add(card);
+        _shown--;
+      } else if (current.wildcard case final wildcard?) {
+        _wildcards.add(wildcard);
+      }
+      _sinceWildcard = _previousSinceWildcard;
+      _current = previous;
+      _previous = null;
+      _flipped = true;
+      _draws++; // new keys, so the card shows face up without animating
     });
   }
 
@@ -126,6 +162,11 @@ class _PlayScreenState extends State<PlayScreen> {
           foreground: level.foreground,
         ),
         actions: [
+          IconButton(
+            tooltip: 'Previous card',
+            icon: const Icon(Icons.undo),
+            onPressed: _previous == null ? null : _undo,
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 20),
             child: Center(child: Text('$_shown / $_total')),
@@ -210,7 +251,7 @@ class _PlayScreenState extends State<PlayScreen> {
                     label: Text(saved ? 'Saved' : 'Save'),
                   ),
                 TextButton.icon(
-                  onPressed: _advance,
+                  onPressed: () => _advance(faceUp: true),
                   iconAlignment: IconAlignment.end,
                   icon: const Icon(Icons.arrow_forward, size: 18),
                   label: const Text('Next'),

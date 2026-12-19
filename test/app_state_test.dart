@@ -49,4 +49,18 @@ void main() {
     expect(prefs.containsKey('saved_cards'), isFalse);
     expect(prefs.getStringList('completed_levels'), ['1', '2']);
   });
+
+  test('hasChosenMode tracks whether a mode was ever picked', () async {
+    SharedPreferences.setMockInitialValues({});
+    final fresh = AppState();
+    await fresh.load();
+    expect(fresh.hasChosenMode, isFalse);
+    fresh.setMode(PlayMode.family);
+    expect(fresh.hasChosenMode, isTrue);
+
+    SharedPreferences.setMockInitialValues({'mode': 'family'});
+    final returning = AppState();
+    await returning.load();
+    expect(returning.hasChosenMode, isTrue);
+  });
 }
