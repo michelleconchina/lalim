@@ -29,25 +29,52 @@ class CardFace extends StatelessWidget {
         border: border == null ? null : Border.all(color: border!, width: 0.5),
       ),
       child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          padding: const EdgeInsets.all(_padding),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: constraints.maxHeight.isFinite
-                  ? (constraints.maxHeight - _padding * 2)
-                      .clamp(0, double.infinity)
-                  : 0,
-            ),
-            child: Center(
-              child: DefaultTextStyle.merge(
-                style: TextStyle(color: foreground),
-                textAlign: TextAlign.center,
-                child: child,
+        builder: (context, constraints) {
+          final contentHeight = constraints.maxHeight.isFinite
+              ? (constraints.maxHeight - _padding * 2)
+                  .clamp(0.0, double.infinity)
+              : double.infinity;
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(_padding),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: contentHeight.isFinite ? contentHeight : 0,
+              ),
+              child: Center(
+                child: CardContentHeight(
+                  height: contentHeight,
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(color: foreground),
+                    textAlign: TextAlign.center,
+                    child: child,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
+}
+
+/// The height the content of a [CardFace] has before it starts to scroll.
+/// Inside the face's scroll view the content gets unbounded height, so
+/// widgets that size themselves to fit (like `FitText`) read it from here.
+class CardContentHeight extends InheritedWidget {
+  const CardContentHeight({
+    super.key,
+    required this.height,
+    required super.child,
+  });
+
+  final double height;
+
+  static double? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<CardContentHeight>()
+      ?.height;
+
+  @override
+  bool updateShouldNotify(CardContentHeight oldWidget) =>
+      height != oldWidget.height;
 }

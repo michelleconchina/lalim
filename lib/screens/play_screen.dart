@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../app_state.dart';
 import '../models.dart';
 import '../widgets/card_face.dart';
+import '../widgets/fit_text.dart';
 import '../widgets/flip_card.dart';
 import '../widgets/level_pill.dart';
 import 'level_complete_screen.dart';
@@ -268,7 +269,7 @@ class _PlayScreenState extends State<PlayScreen> {
       background: scheme.surface,
       foreground: scheme.onSurface,
       border: scheme.outlineVariant,
-      child: Text(
+      child: FitText(
         item.text,
         style: const TextStyle(
           fontSize: 24,
@@ -302,7 +303,7 @@ class _PlayScreenState extends State<PlayScreen> {
     return CardFace(
       background: wildcardBackground,
       foreground: wildcardForeground,
-      child: Text(
+      child: FitText(
         item.text,
         style: const TextStyle(
           fontSize: 22,
