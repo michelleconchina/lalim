@@ -169,11 +169,15 @@ class _PlayScreenState extends State<PlayScreen> {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: LevelPill(
-          label: '${level.label} · ${level.title}',
-          background: level.background,
-          foreground: level.foreground,
-        ),
+        // The level name shows on the first card of the round only, so it
+        // isn't repeated on every question after that.
+        title: _index == 0
+            ? LevelPill(
+                label: '${level.label} · ${level.title}',
+                background: level.background,
+                foreground: level.foreground,
+              )
+            : null,
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 20),
