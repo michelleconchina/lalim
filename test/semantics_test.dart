@@ -5,6 +5,7 @@ import 'package:lalim/screens/level_select_screen.dart';
 import 'package:lalim/screens/mode_select_screen.dart';
 import 'package:lalim/screens/play_screen.dart';
 import 'package:lalim/widgets/card_face.dart';
+import 'package:lalim/widgets/fit_text.dart';
 
 import 'helpers/pump_app.dart';
 
@@ -39,7 +40,7 @@ void main() {
     await tester.tapAt(card.centerLeft + const Offset(24, 0));
     await tester.pumpAndSettle();
     expect(find.text('1 / 12'), findsOneWidget,
-        reason: 'a tap on the left half does nothing');
+        reason: 'on the first card a tap on the left half does nothing');
 
     await tester.tapAt(card.centerRight - const Offset(24, 0));
     await tester.pumpAndSettle();
@@ -48,6 +49,41 @@ void main() {
     expect(find.text('Next'), findsOneWidget,
         reason: 'the next question shows straight away, face up');
     expect(find.text('Tap to flip'), findsNothing);
+  });
+
+  testWidgets(
+      'tapping the left side goes back, and forward returns the same card',
+      (tester) async {
+    final state = await loadState(tester);
+    await pumpApp(tester, PlayScreen(level: levels.first), state: state);
+    String question() => tester.widget<FitText>(find.byType(FitText)).text;
+
+    await tester.tap(find.byType(CardFace));
+    await tester.pumpAndSettle();
+    final first = question();
+
+    final card = tester.getRect(find.byType(CardFace));
+    final left = card.centerLeft + const Offset(24, 0);
+    final right = card.centerRight - const Offset(24, 0);
+
+    await tester.tapAt(right);
+    await tester.pumpAndSettle();
+    final second = question();
+    expect(second, isNot(first));
+
+    await tester.tapAt(left);
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 12'), findsOneWidget);
+    expect(question(), first, reason: 'back shows the previous card, face up');
+
+    await tester.tapAt(right);
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 12'), findsOneWidget);
+    expect(question(), second, reason: 'forward returns the card seen before');
+
+    await tester.tapAt(right);
+    await tester.pumpAndSettle();
+    expect(find.text('3 / 12'), findsOneWidget);
   });
 
   testWidgets('play screen meets tap target and label guidelines',

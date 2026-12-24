@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
 import '../app_state.dart';
@@ -41,7 +42,10 @@ class _PlayScreenState extends State<PlayScreen> {
   late final List<Wildcard> _wildcards;
   late final int _total;
 
-  _Item? _current;
+  /// Every card drawn this round, in order, so a tap on the left side can go
+  /// back. [_index] is the one on the table.
+  final List<_Item> _history = [];
+  int _index = 0;
   bool _flipped = false;
   int _shown = 0;
   int _sinceWildcard = 0;
@@ -57,12 +61,20 @@ class _PlayScreenState extends State<PlayScreen> {
     _wildcards = [..._state.deck.wildcards]..shuffle(_random);
     _total = min(_roundSize, _queue.length);
     if (_total > 0) {
-      _current = _draw();
+      _history.add(_draw());
     }
   }
 
+  _Item? get _current => _history.isEmpty ? null : _history[_index];
+
+  /// Question cards up to and including the one on the table, for the
+  /// counter. Wildcards don't count, as when drawing.
+  int get _position =>
+      _history.take(_index + 1).where((i) => !i.isWildcard).length;
+
+  bool get _canGoBack => _index > 0;
+
   _Item _draw() {
-    _draws++;
     final wildcardDue = _wildcards.isNotEmpty &&
         _shown >= 3 &&
         _sinceWildcard >= 4 &&
@@ -89,28 +101,44 @@ class _PlayScreenState extends State<PlayScreen> {
   void _tapCard() => _flipped ? _advance() : _flip();
 
   /// A finger tap on the card. Face down, a tap anywhere flips it. Face up,
-  /// only the right half goes to the next card, so a stray tap on the left
-  /// while reading doesn't skip the question.
+  /// the right half goes to the next card and the left half back to the
+  /// previous one (nothing on the first card).
   void _tapCardAt(Offset position, double width) {
     if (!_flipped) {
       _flip();
     } else if (position.dx >= width / 2) {
       _advance();
+    } else if (_canGoBack) {
+      _back();
     }
   }
 
   void _advance() {
     HapticFeedback.selectionClick();
-    if (_shown >= _total || _queue.isEmpty) {
+    final atNewest = _index == _history.length - 1;
+    if (atNewest && (_shown >= _total || _queue.isEmpty)) {
       _finish();
       return;
     }
-    // Only the first card of a round starts face down, as the level intro.
-    // After that the next question shows straight away, with no flip.
-    // FlipCard gets a new key per draw, so it starts face up without
-    // animating.
+    // After going back, forward returns to cards already seen before
+    // drawing new ones. Only the first card of a round starts face down, as
+    // the level intro; after that each question shows straight away.
+    // Dismissible and FlipCard get a new key per move, so the card starts
+    // face up without animating.
     setState(() {
-      _current = _draw();
+      if (atNewest) _history.add(_draw());
+      _index++;
+      _draws++;
+      _flipped = true;
+    });
+  }
+
+  void _back() {
+    if (!_canGoBack) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _index--;
+      _draws++;
       _flipped = true;
     });
   }
@@ -149,7 +177,7 @@ class _PlayScreenState extends State<PlayScreen> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 20),
-            child: Center(child: Text('$_shown / $_total')),
+            child: Center(child: Text('$_position / $_total')),
           ),
         ],
       ),
@@ -182,8 +210,9 @@ class _PlayScreenState extends State<PlayScreen> {
       },
       onDismissed: (_) => _advance(),
       // One labelled node for screen readers: face down it names the card,
-      // face up it reads the question. A tap flips it, then goes next.
-      // Fingers: face up, only a tap on the right half goes next.
+      // face up it reads the question. A tap flips it, then goes next, and a
+      // "Previous card" action goes back. Fingers: face up, the right half
+      // goes next and the left half goes back.
       child: Semantics(
         container: true,
         button: true,
@@ -194,6 +223,9 @@ class _PlayScreenState extends State<PlayScreen> {
                 : '${widget.level.label} card'),
         onTapHint: _flipped ? 'next card' : 'flip',
         onTap: _tapCard,
+        customSemanticsActions: _flipped && _canGoBack
+            ? {const CustomSemanticsAction(label: 'Previous card'): _back}
+            : null,
         excludeSemantics: true,
         child: LayoutBuilder(
           builder: (context, constraints) => GestureDetector(
