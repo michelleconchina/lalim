@@ -15,10 +15,15 @@ class AppState extends ChangeNotifier {
   late final Deck deck;
 
   PlayMode _mode = PlayMode.couples;
+  bool _hasChosenMode = false;
   final Set<int> _completed = {};
   final List<String> _saved = [];
 
   PlayMode get mode => _mode;
+
+  /// Whether the player has ever picked a mode. Returning players skip the
+  /// mode picker and open straight on the level list.
+  bool get hasChosenMode => _hasChosenMode;
   List<GameCard> get savedCards =>
       _saved.map(deck.byId).whereType<GameCard>().toList();
 
@@ -32,8 +37,10 @@ class AppState extends ChangeNotifier {
     // value resets (and removes) only that key, never the others.
     _restore(_modeKey, () {
       final modeName = _prefs.getString(_modeKey);
-      if (modeName != null) {
-        _mode = PlayMode.values.asNameMap()[modeName] ?? PlayMode.couples;
+      final stored = PlayMode.values.asNameMap()[modeName];
+      if (stored != null) {
+        _mode = stored;
+        _hasChosenMode = true;
       }
     }, onError: () => _mode = PlayMode.couples);
     _restore(_completedKey, () {
@@ -60,6 +67,7 @@ class AppState extends ChangeNotifier {
 
   void setMode(PlayMode mode) {
     _mode = mode;
+    _hasChosenMode = true;
     _prefs.setString(_modeKey, mode.name);
     notifyListeners();
   }
