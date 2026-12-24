@@ -179,6 +179,12 @@ class _PlayScreenState extends State<PlayScreen> {
               )
             : null,
         actions: [
+          // Same as a tap on the left side of the card.
+          IconButton(
+            tooltip: 'Previous card',
+            icon: const Icon(Icons.undo),
+            onPressed: _canGoBack ? _back : null,
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 20),
             child: Center(child: Text('$_position / $_total')),

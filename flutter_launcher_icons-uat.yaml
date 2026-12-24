@@ -1,0 +1,9 @@
+# Generates the uat app icons: dart run flutter_launcher_icons
+# The artwork comes from tool/make_icon.py.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  image_path: "assets/icon/icon_uat.png"
+  adaptive_icon_background: "#2C2C2C"
+  adaptive_icon_foreground: "assets/icon/foreground_uat.png"

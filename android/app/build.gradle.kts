@@ -41,6 +41,20 @@ android {
         versionName = flutter.versionName
     }
 
+    // Environments: uat installs beside prod with its own ID, name and icon.
+    flavorDimensions += "env"
+    productFlavors {
+        create("uat") {
+            dimension = "env"
+            applicationIdSuffix = ".uat"
+            resValue("string", "app_name", "Lalim UAT")
+        }
+        create("prod") {
+            dimension = "env"
+            resValue("string", "app_name", "Lalim")
+        }
+    }
+
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
             create("release") {

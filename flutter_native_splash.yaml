@@ -1,0 +1,12 @@
+# Launch screen for both flavors: dart run flutter_native_splash:create
+# The artwork comes from tool/make_icon.py.
+flutter_native_splash:
+  color: "#2C2C2C"
+  image: assets/icon/splash.png
+  android_12:
+    color: "#2C2C2C"
+    image: assets/icon/splash_android12.png
+    icon_background_color: "#2C2C2C"
+  ios_content_mode: center
+  fullscreen: false
+  web: false
