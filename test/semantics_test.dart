@@ -39,7 +39,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('2 / 12'), findsOneWidget);
-    expect(find.text('Next'), findsNothing, reason: 'new card is face down');
+    expect(find.text('Next'), findsOneWidget,
+        reason: 'the next question shows straight away, face up');
+    expect(find.text('Tap to flip'), findsNothing);
   });
 
   testWidgets('play screen meets tap target and label guidelines',

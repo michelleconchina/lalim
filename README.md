@@ -16,7 +16,7 @@ flutter run
 
 Splash → pick mode (Couples / Barkada / Family / Work pack, which is locked) → pick level → card loop → level complete → next level
 
-- **Card loop:** tap to flip, then tap again, press Next or swipe to go to the next card. Swiping a card that's still face down flips it first.
+- **Card loop:** the first card of a round starts face down; tap to flip it. After that each question shows straight away. Tap the card, press Next or swipe to go to the next one.
 - **Rounds:** 12 cards, shuffled, filtered by mode.
 - **Wildcards:** after the 3rd card, with at least 4 cards between wildcards and a 35% chance each draw.
 - **Unlocking:** a level unlocks once the one before it is done. Progress, mode, and saved cards are kept in `shared_preferences`.

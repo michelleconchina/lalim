@@ -83,8 +83,8 @@ class _PlayScreenState extends State<PlayScreen> {
     setState(() => _flipped = !_flipped);
   }
 
-  /// Tapping the card flips it face up, and tapping it again goes to the
-  /// next card, like the Next button or a swipe.
+  /// Tapping the face-down first card flips it. Tapping a face-up card goes
+  /// to the next card, like the Next button or a swipe.
   void _tapCard() => _flipped ? _advance() : _flip();
 
   void _advance() {
@@ -93,9 +93,13 @@ class _PlayScreenState extends State<PlayScreen> {
       _finish();
       return;
     }
+    // Only the first card of a round starts face down, as the level intro.
+    // After that the next question shows straight away, with no flip.
+    // FlipCard gets a new key per draw, so it starts face up without
+    // animating.
     setState(() {
       _current = _draw();
-      _flipped = false;
+      _flipped = true;
     });
   }
 
