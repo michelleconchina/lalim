@@ -74,12 +74,15 @@ void main() {
     await tester.tapAt(left);
     await tester.pumpAndSettle();
     expect(find.text('1 / 12'), findsOneWidget);
+    expect(find.text('Level 1 · Ice breakers'), findsOneWidget);
     expect(question(), first, reason: 'back shows the previous card, face up');
 
     await tester.tapAt(right);
     await tester.pumpAndSettle();
     expect(find.text('2 / 12'), findsOneWidget);
     expect(question(), second, reason: 'forward returns the card seen before');
+    expect(find.text('Level 1 · Ice breakers'), findsNothing,
+        reason: 'the level name shows on the first card only');
 
     await tester.tapAt(right);
     await tester.pumpAndSettle();
