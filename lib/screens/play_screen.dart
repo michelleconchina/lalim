@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../app_state.dart';
 import '../models.dart';
+import '../widgets/card_face.dart';
 import '../widgets/flip_card.dart';
 import '../widgets/level_pill.dart';
 import 'level_complete_screen.dart';
@@ -159,13 +160,27 @@ class _PlayScreenState extends State<PlayScreen> {
         return true;
       },
       onDismissed: (_) => _advance(),
-      child: GestureDetector(
+      // One labelled node for screen readers: face down it names the card,
+      // face up it reads the question. Either way a tap flips it.
+      child: Semantics(
+        container: true,
+        button: true,
+        label: _flipped
+            ? (item.isWildcard ? 'Wildcard: ${item.text}' : item.text)
+            : (item.isWildcard
+                ? 'Wildcard card'
+                : '${widget.level.label} card'),
+        onTapHint: _flipped ? 'flip back' : 'flip',
         onTap: _flip,
-        child: FlipCard(
-          key: ValueKey('flip-$_draws'),
-          flipped: _flipped,
-          front: item.isWildcard ? _wildcardFront() : _levelFront(),
-          back: item.isWildcard ? _wildcardBack(item) : _questionBack(item),
+        excludeSemantics: true,
+        child: GestureDetector(
+          onTap: _flip,
+          child: FlipCard(
+            key: ValueKey('flip-$_draws'),
+            flipped: _flipped,
+            front: item.isWildcard ? _wildcardFront() : _levelFront(),
+            back: item.isWildcard ? _wildcardBack(item) : _questionBack(item),
+          ),
         ),
       ),
     );
@@ -174,55 +189,63 @@ class _PlayScreenState extends State<PlayScreen> {
   Widget _buildFooter(_Item item) {
     final scheme = Theme.of(context).colorScheme;
     final muted = TextStyle(color: scheme.onSurfaceVariant, fontSize: 14);
-    final saved = AppScope.of(context).isSaved(item.id);
-    return SizedBox(
-      height: 48,
-      child: Row(
-        children: [
-          if (!item.isWildcard && _flipped)
-            TextButton.icon(
-              onPressed: () => _toggleSave(item.id),
-              icon: Icon(saved ? Icons.favorite : Icons.favorite_border),
-              label: Text(saved ? 'Saved' : 'Save'),
+    // read, not of: a notify from completeLevel (inside onDismissed) must not
+    // rebuild the dismissed card. _toggleSave calls setState to refresh this.
+    final saved = AppScope.read(context).isSaved(item.id);
+    // Face up: Save (left) and Next (right). OverflowBar stacks them,
+    // right-aligned, when very large text doesn't fit them on one line.
+    final Widget content = _flipped
+        ? SizedBox(
+            width: double.infinity,
+            child: OverflowBar(
+              alignment: item.isWildcard
+                  ? MainAxisAlignment.end
+                  : MainAxisAlignment.spaceBetween,
+              overflowAlignment: OverflowBarAlignment.end,
+              children: [
+                if (!item.isWildcard)
+                  TextButton.icon(
+                    onPressed: () => _toggleSave(item.id),
+                    icon: Icon(saved ? Icons.favorite : Icons.favorite_border),
+                    label: Text(saved ? 'Saved' : 'Save'),
+                  ),
+                TextButton.icon(
+                  onPressed: _advance,
+                  iconAlignment: IconAlignment.end,
+                  icon: const Icon(Icons.arrow_forward, size: 18),
+                  label: const Text('Next'),
+                ),
+              ],
             ),
-          const Spacer(),
-          Text(_flipped ? 'Swipe for next' : 'Tap to flip', style: muted),
-          const SizedBox(width: 4),
-          Icon(
-            _flipped ? Icons.arrow_forward : Icons.touch_app_outlined,
-            size: 18,
-            color: scheme.onSurfaceVariant,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _face({
-    required Color background,
-    required Color foreground,
-    required Widget child,
-    Color? border,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(28),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(22),
-        border: border == null ? null : Border.all(color: border, width: 0.5),
-      ),
-      child: DefaultTextStyle.merge(
-        style: TextStyle(color: foreground),
-        textAlign: TextAlign.center,
-        child: Center(child: child),
-      ),
+          )
+        : Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Tap to flip',
+                  style: muted,
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.touch_app_outlined,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: content,
     );
   }
 
   Widget _levelFront() {
     final level = widget.level;
-    return _face(
+    return CardFace(
       background: level.background,
       foreground: level.foreground,
       child: Column(
@@ -241,7 +264,7 @@ class _PlayScreenState extends State<PlayScreen> {
 
   Widget _questionBack(_Item item) {
     final scheme = Theme.of(context).colorScheme;
-    return _face(
+    return CardFace(
       background: scheme.surface,
       foreground: scheme.onSurface,
       border: scheme.outlineVariant,
@@ -257,10 +280,10 @@ class _PlayScreenState extends State<PlayScreen> {
   }
 
   Widget _wildcardFront() {
-    return _face(
+    return const CardFace(
       background: wildcardBackground,
       foreground: wildcardForeground,
-      child: const Column(
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.auto_awesome_outlined,
@@ -276,7 +299,7 @@ class _PlayScreenState extends State<PlayScreen> {
   }
 
   Widget _wildcardBack(_Item item) {
-    return _face(
+    return CardFace(
       background: wildcardBackground,
       foreground: wildcardForeground,
       child: Text(

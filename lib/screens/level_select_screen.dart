@@ -97,41 +97,54 @@ class _LevelTile extends StatelessWidget {
     } else {
       icon = Icons.play_arrow_rounded;
     }
-    return Opacity(
-      opacity: unlocked ? 1 : 0.55,
-      child: Material(
-        color: level.background,
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(level.label,
-                          style: TextStyle(color: fg, fontSize: 13)),
-                      const SizedBox(height: 2),
-                      Text(
-                        level.title,
-                        style: TextStyle(
-                          color: fg,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w500,
+    final status = !unlocked
+        ? ', locked'
+        : completed
+            ? ', completed'
+            : '';
+    // Opacity and the icon carry locked/completed visually; say it too.
+    return Semantics(
+      container: true,
+      button: true,
+      label: '${level.label}, ${level.title}, $cardCount cards$status',
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: unlocked ? 1 : 0.55,
+        child: Material(
+          color: level.background,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(level.label,
+                            style: TextStyle(color: fg, fontSize: 13)),
+                        const SizedBox(height: 2),
+                        Text(
+                          level.title,
+                          style: TextStyle(
+                            color: fg,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text('$cardCount cards',
-                          style: TextStyle(color: fg, fontSize: 12)),
-                    ],
+                        const SizedBox(height: 6),
+                        Text('$cardCount cards',
+                            style: TextStyle(color: fg, fontSize: 12)),
+                      ],
+                    ),
                   ),
-                ),
-                Icon(icon, color: fg, size: 28),
-              ],
+                  Icon(icon, color: fg, size: 28),
+                ],
+              ),
             ),
           ),
         ),
