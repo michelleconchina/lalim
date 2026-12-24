@@ -6,11 +6,11 @@
 
 | Item | State |
 |---|---|
-| MVP code | Written, not yet compiled or run |
+| MVP code | `flutter analyze` clean and `flutter test` passing (Flutter 3.27.1). Not yet run on a device |
 | Repo | Pushed to `main` |
 | Platform folders | Missing. Run `flutter create .` locally |
 | tara setup (`docs/tara-knowledge/`) | Proposed, not written yet |
-| Review fixes | 6 open (see below) |
+| Review fixes | 5 open (see below) |
 
 ## What's built
 
@@ -33,7 +33,7 @@ flutter pub get && flutter test && flutter run
 ## Open review findings (/tara:review)
 
 - **P2:** move the round and wildcard logic out of `PlayScreen` into a `GameSession` class, and add unit tests for it
-- **P2:** long questions overflow the card at large text sizes. Make the text scale down to fit or scroll.
+- ~~**P2:** long questions overflow the card at large text sizes.~~ Fixed: `FitText` shrinks the text to fit, and scrolls if it still doesn't fit at 15 pt.
 - **P2:** screen-reader users can't use the card. Add `Semantics` and a visible "Next" button.
 - **P2:** "Reset progress" has no confirmation dialog
 - **P3:** the saved count can go negative when a card saved in an earlier round is unsaved. Track saved IDs per round in a set.
