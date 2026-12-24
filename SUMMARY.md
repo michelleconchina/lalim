@@ -15,7 +15,7 @@
 ## What's built
 
 - **Screens:** splash, choose who's playing (Couples, Barkada, Family, plus a locked Work pack), pick a level, play, level done, saved cards
-- **Cards:** tap to flip with a 3D animation and haptics, swipe for the next card
+- **Cards:** tap to flip with a 3D animation and haptics, then tap again, press Next or swipe for the next card
 - **Rounds:** 12 shuffled cards per round, filtered by mode
 - **Wildcards:** random action cards between questions
 - **Unlocking:** each level unlocks after the one before it

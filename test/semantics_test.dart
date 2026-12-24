@@ -26,6 +26,22 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('tapping a face-up card goes to the next card',
+      (tester) async {
+    final state = await loadState(tester);
+    await pumpApp(tester, PlayScreen(level: levels.first), state: state);
+
+    await tester.tap(find.byType(CardFace));
+    await tester.pumpAndSettle();
+    expect(find.text('Next'), findsOneWidget);
+
+    await tester.tap(find.byType(CardFace));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 / 12'), findsOneWidget);
+    expect(find.text('Next'), findsNothing, reason: 'new card is face down');
+  });
+
   testWidgets('play screen meets tap target and label guidelines',
       (tester) async {
     final handle = tester.ensureSemantics();
