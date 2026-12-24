@@ -83,6 +83,10 @@ class _PlayScreenState extends State<PlayScreen> {
     setState(() => _flipped = !_flipped);
   }
 
+  /// Tapping the card flips it face up, and tapping it again goes to the
+  /// next card, like the Next button or a swipe.
+  void _tapCard() => _flipped ? _advance() : _flip();
+
   void _advance() {
     HapticFeedback.selectionClick();
     if (_shown >= _total || _queue.isEmpty) {
@@ -162,7 +166,7 @@ class _PlayScreenState extends State<PlayScreen> {
       },
       onDismissed: (_) => _advance(),
       // One labelled node for screen readers: face down it names the card,
-      // face up it reads the question. Either way a tap flips it.
+      // face up it reads the question. A tap flips it, then goes next.
       child: Semantics(
         container: true,
         button: true,
@@ -171,11 +175,11 @@ class _PlayScreenState extends State<PlayScreen> {
             : (item.isWildcard
                 ? 'Wildcard card'
                 : '${widget.level.label} card'),
-        onTapHint: _flipped ? 'flip back' : 'flip',
-        onTap: _flip,
+        onTapHint: _flipped ? 'next card' : 'flip',
+        onTap: _tapCard,
         excludeSemantics: true,
         child: GestureDetector(
-          onTap: _flip,
+          onTap: _tapCard,
           child: FlipCard(
             key: ValueKey('flip-$_draws'),
             flipped: _flipped,
