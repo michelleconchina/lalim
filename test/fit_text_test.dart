@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lalim/models.dart';
+import 'package:lalim/widgets/card_face.dart';
 import 'package:lalim/widgets/fit_text.dart';
 
 const _style = TextStyle(fontSize: 24, height: 1.35, fontWeight: FontWeight.w500);
@@ -73,5 +74,29 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(SingleChildScrollView), findsOneWidget);
     expect(_fontSizeOf(tester, huge), 15);
+  });
+
+  testWidgets('inside a CardFace, long text shrinks before the face scrolls',
+      (tester) async {
+    final longest = allTexts.reduce((a, b) => a.length >= b.length ? a : b);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: 300,
+            height: 260,
+            child: CardFace(
+              background: Colors.white,
+              foreground: Colors.black,
+              child: FitText(longest, style: _style),
+            ),
+          ),
+        ),
+      ),
+    ));
+    expect(tester.takeException(), isNull);
+    expect(_fontSizeOf(tester, longest), lessThan(24));
+    final textBox = tester.getSize(find.text(longest));
+    expect(textBox.height, lessThanOrEqualTo(260 - 28 * 2));
   });
 }

@@ -27,14 +27,35 @@ class AppState extends ChangeNotifier {
     final raw = await rootBundle.loadString('assets/decks/core.json');
     deck = Deck.fromJson(jsonDecode(raw) as Map<String, dynamic>);
 
-    final modeName = _prefs.getString(_modeKey);
-    if (modeName != null) {
-      _mode = PlayMode.values.asNameMap()[modeName] ?? PlayMode.couples;
+    // Stored values may be corrupt or of an unexpected type; never let that
+    // stop the app from starting. Each key is restored on its own, so one bad
+    // value resets (and removes) only that key, never the others.
+    _restore(_modeKey, () {
+      final modeName = _prefs.getString(_modeKey);
+      if (modeName != null) {
+        _mode = PlayMode.values.asNameMap()[modeName] ?? PlayMode.couples;
+      }
+    }, onError: () => _mode = PlayMode.couples);
+    _restore(_completedKey, () {
+      _completed.addAll(
+        (_prefs.getStringList(_completedKey) ?? const [])
+            .map(int.tryParse)
+            .whereType<int>(),
+      );
+    }, onError: _completed.clear);
+    _restore(_savedKey, () {
+      _saved.addAll(_prefs.getStringList(_savedKey) ?? const []);
+    }, onError: _saved.clear);
+  }
+
+  void _restore(String key, void Function() read,
+      {required void Function() onError}) {
+    try {
+      read();
+    } catch (_) {
+      onError();
+      _prefs.remove(key);
     }
-    _completed.addAll(
-      (_prefs.getStringList(_completedKey) ?? const []).map(int.parse),
-    );
-    _saved.addAll(_prefs.getStringList(_savedKey) ?? const []);
   }
 
   void setMode(PlayMode mode) {

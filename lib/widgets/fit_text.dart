@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 
+import 'card_face.dart';
+
 /// Centered text that shrinks from [style]'s font size down to [minFontSize]
 /// until it fits the space it's given. If it still doesn't fit at
 /// [minFontSize] (very long text or a large system text size), it scrolls.
+///
+/// Inside a [CardFace], which already scrolls, the height to fit comes from
+/// [CardContentHeight] and the face does the scrolling.
 ///
 /// The user's text scale setting is respected: sizes are measured after
 /// scaling, so text only shrinks as far as it has to.
@@ -29,11 +34,16 @@ class FitText extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final cardHeight = CardContentHeight.maybeOf(context);
+        final insideScroller = !constraints.maxHeight.isFinite;
+        final maxHeight = insideScroller
+            ? (cardHeight ?? double.infinity)
+            : constraints.maxHeight;
         final size = fittingFontSize(
           text: text,
           style: base,
           maxWidth: constraints.maxWidth,
-          maxHeight: constraints.maxHeight,
+          maxHeight: maxHeight,
           maxFontSize: maxSize,
           minFontSize: minFontSize,
           step: step,
@@ -46,7 +56,7 @@ class FitText extends StatelessWidget {
           textAlign: TextAlign.center,
           style: base.copyWith(fontSize: size ?? minFontSize),
         );
-        if (fits) return child;
+        if (fits || insideScroller) return child;
         return SingleChildScrollView(
           child: ConstrainedBox(
             constraints: BoxConstraints(
