@@ -26,7 +26,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('tapping a face-up card goes to the next card',
+  testWidgets('tapping the right side of a face-up card goes to the next card',
       (tester) async {
     final state = await loadState(tester);
     await pumpApp(tester, PlayScreen(level: levels.first), state: state);
@@ -35,7 +35,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Next'), findsOneWidget);
 
-    await tester.tap(find.byType(CardFace));
+    final card = tester.getRect(find.byType(CardFace));
+    await tester.tapAt(card.centerLeft + const Offset(24, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 12'), findsOneWidget,
+        reason: 'a tap on the left half does nothing');
+
+    await tester.tapAt(card.centerRight - const Offset(24, 0));
     await tester.pumpAndSettle();
 
     expect(find.text('2 / 12'), findsOneWidget);

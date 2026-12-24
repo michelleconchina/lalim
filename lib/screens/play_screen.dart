@@ -84,8 +84,20 @@ class _PlayScreenState extends State<PlayScreen> {
   }
 
   /// Tapping the face-down first card flips it. Tapping a face-up card goes
-  /// to the next card, like the Next button or a swipe.
+  /// to the next card, like the Next button or a swipe. Screen readers use
+  /// this, since they have no tap position.
   void _tapCard() => _flipped ? _advance() : _flip();
+
+  /// A finger tap on the card. Face down, a tap anywhere flips it. Face up,
+  /// only the right half goes to the next card, so a stray tap on the left
+  /// while reading doesn't skip the question.
+  void _tapCardAt(Offset position, double width) {
+    if (!_flipped) {
+      _flip();
+    } else if (position.dx >= width / 2) {
+      _advance();
+    }
+  }
 
   void _advance() {
     HapticFeedback.selectionClick();
@@ -171,6 +183,7 @@ class _PlayScreenState extends State<PlayScreen> {
       onDismissed: (_) => _advance(),
       // One labelled node for screen readers: face down it names the card,
       // face up it reads the question. A tap flips it, then goes next.
+      // Fingers: face up, only a tap on the right half goes next.
       child: Semantics(
         container: true,
         button: true,
@@ -182,13 +195,16 @@ class _PlayScreenState extends State<PlayScreen> {
         onTapHint: _flipped ? 'next card' : 'flip',
         onTap: _tapCard,
         excludeSemantics: true,
-        child: GestureDetector(
-          onTap: _tapCard,
-          child: FlipCard(
-            key: ValueKey('flip-$_draws'),
-            flipped: _flipped,
-            front: item.isWildcard ? _wildcardFront() : _levelFront(),
-            back: item.isWildcard ? _wildcardBack(item) : _questionBack(item),
+        child: LayoutBuilder(
+          builder: (context, constraints) => GestureDetector(
+            onTapUp: (details) =>
+                _tapCardAt(details.localPosition, constraints.maxWidth),
+            child: FlipCard(
+              key: ValueKey('flip-$_draws'),
+              flipped: _flipped,
+              front: item.isWildcard ? _wildcardFront() : _levelFront(),
+              back: item.isWildcard ? _wildcardBack(item) : _questionBack(item),
+            ),
           ),
         ),
       ),
